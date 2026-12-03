@@ -110,10 +110,26 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.security_center_automations : (
+        can(regex("^[-\\w._()]+$", v.resource_group_name))
+      )
+    ])
+    error_message = "[from resourcegroups.ValidateName: must match ^[-\\w._()]+$]"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.security_center_automations : (
         v.description == null || (length(v.description) > 0)
       )
     ])
     error_message = "must not be empty"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.security_center_automations : (
+        alltrue([for item in v.action : (contains(["EventHub", "LogicApp", "Workspace"], item.type))])
+      )
+    ])
+    error_message = "must be one of: EventHub, LogicApp, Workspace"
   }
   validation {
     condition = alltrue([
@@ -126,11 +142,35 @@ EOT
   validation {
     condition = alltrue([
       for k, v in var.security_center_automations : (
+        alltrue([for item in v.source : (contains(["Alerts", "Assessments", "AssessmentsSnapshot", "RegulatoryComplianceAssessment", "RegulatoryComplianceAssessmentSnapshot", "SecureScoreControls", "SecureScoreControlsSnapshot", "SecureScores", "SecureScoresSnapshot", "SubAssessments", "SubAssessmentsSnapshot"], item.event_source))])
+      )
+    ])
+    error_message = "must be one of: Alerts, Assessments, AssessmentsSnapshot, RegulatoryComplianceAssessment, RegulatoryComplianceAssessmentSnapshot, SecureScoreControls, SecureScoreControlsSnapshot, SecureScores, SecureScoresSnapshot, SubAssessments, SubAssessmentsSnapshot"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.security_center_automations : (
+        alltrue([for item in v.source : (item.rule_set == null || alltrue([for item in item.rule_set : (alltrue([for item in item.rule : (contains(["Contains", "EndsWith", "Equals", "GreaterThan", "GreaterThanOrEqualTo", "LesserThan", "LesserThanOrEqualTo", "NotEquals", "StartsWith"], item.operator))]))]))])
+      )
+    ])
+    error_message = "must be one of: Contains, EndsWith, Equals, GreaterThan, GreaterThanOrEqualTo, LesserThan, LesserThanOrEqualTo, NotEquals, StartsWith"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.security_center_automations : (
+        alltrue([for item in v.source : (item.rule_set == null || alltrue([for item in item.rule_set : (alltrue([for item in item.rule : (contains(["Boolean", "Integer", "Number", "String"], item.property_type))]))]))])
+      )
+    ])
+    error_message = "must be one of: Boolean, Integer, Number, String"
+  }
+  validation {
+    condition = alltrue([
+      for k, v in var.security_center_automations : (
         v.tags == null || (length(v.tags) <= 50)
       )
     ])
     error_message = "[from tags.Validate: invalid when len(value) > 50]"
   }
-  # Note: 13 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
+  # Note: 8 additional provider-side validators are enforced at apply time but not mirrored as validation{} blocks here (bespoke or non-mechanically-translatable).
 }
 
